@@ -36,8 +36,18 @@ def generate_storybook(theme: str, style: str, age_group: str):
         pdf_path = layout_engine.generate(title, pages, images, style)
 
         preview_images = []
-        for page, img in zip(pages, images):
-            preview_images.append(img)
+        for i, (page, img) in enumerate(zip(pages, images)):
+            from PIL import ImageDraw, ImageFont
+            labeled = img.copy()
+            draw = ImageDraw.Draw(labeled)
+            try:
+                font = ImageFont.truetype("assets/fonts/NotoSansSC.ttf", 22)
+            except Exception:
+                font = ImageFont.load_default()
+            text = page.get("text", "")
+            margin = 15
+            draw.multiline_text((margin, labeled.height - 80), text, fill="#333333", font=font)
+            preview_images.append((labeled, f"第{i+1}页: {text[:30]}{'...' if len(text)>30 else ''}"))
 
         yield preview_images, pdf_path, f"✅ 绘本《{title}》生成完成！共 {len(pages)} 页"
 
@@ -45,7 +55,7 @@ def generate_storybook(theme: str, style: str, age_group: str):
         yield None, None, f"❌ 生成失败：{str(e)}"
 
 
-with gr.Blocks(title="DreamStory - AI 绘本梦工厂", theme=gr.themes.Soft()) as app:
+with gr.Blocks(title="DreamStory - AI 绘本梦工厂") as app:
     gr.Markdown("# 📚 DreamStory - AI 绘本梦工厂")
     gr.Markdown("输入故事主题，AI 为你生成一本专属绘本")
 
@@ -72,7 +82,7 @@ with gr.Blocks(title="DreamStory - AI 绘本梦工厂", theme=gr.themes.Soft()) 
     generate_btn = gr.Button("✨ 生成绘本", variant="primary", size="lg")
 
     status_output = gr.Textbox(label="状态", interactive=False)
-    gallery_output = gr.Gallery(label="绘本预览", columns=4, height="auto")
+    gallery_output = gr.Gallery(label="绘本预览", columns=2, height="auto", object_fit="contain")
     pdf_output = gr.File(label="下载 PDF")
 
     generate_btn.click(
@@ -83,4 +93,4 @@ with gr.Blocks(title="DreamStory - AI 绘本梦工厂", theme=gr.themes.Soft()) 
 
 
 if __name__ == "__main__":
-    app.launch()
+    app.launch(theme=gr.themes.Soft())
